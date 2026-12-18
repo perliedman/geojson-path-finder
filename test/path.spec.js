@@ -4,7 +4,7 @@ import PathFinder from "../src/index";
 import geojson from "./network.json";
 import geojson66 from "./66.json";
 import largeNetwork from "./large-network.json";
-import { point } from "@turf/helpers";
+import { featureCollection, lineString, point } from "@turf/helpers";
 import distance from "@turf/distance";
 import osmWeight from "./osm-weight";
 
@@ -279,4 +279,22 @@ test("can route through large, complex one-way network", () => {
   expect(path).toBeTruthy();
   expect(path.path).toBeTruthy();
   expect(path.weight).toBeGreaterThan(0);
+});
+
+test("keeps the shorter parallel route regardless of feature order", () => {
+  const start = lineString([[0, 0], [1, 0]]);
+  const end = lineString([[3, 0], [4, 0]]);
+  const direct = lineString([[1, 0], [2, 0], [3, 0]]);
+  const detour = lineString([[1, 0], [1, 1], [2, 1], [3, 1], [3, 0]]);
+  const expected = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]];
+
+  for (const links of [[direct, detour], [detour, direct]]) {
+    const network = featureCollection([start, ...links, end]);
+    const finder = new PathFinder(network);
+    const forward = finder.findPath(point([0, 0]), point([4, 0]));
+    const reverse = finder.findPath(point([4, 0]), point([0, 0]));
+    expect(forward.path).toEqual(expected);
+    expect(reverse.path).toEqual([...expected].reverse());
+    expect(forward.weight).toBeCloseTo(reverse.weight);
+  }
 });

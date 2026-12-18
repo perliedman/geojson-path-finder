@@ -104,9 +104,11 @@ export default function compactGraph<TEdgeData, TProperties>(
     const neighbor = vertices[neighborKey];
     const weightFromNeighbor = neighbor[vertexKey];
 
-    if (!neighbor[otherNeighborKey] && weightFromNeighbor) {
-      neighbor[otherNeighborKey] =
-        weightFromNeighbor + vertex[otherNeighborKey];
+    const weight = weightFromNeighbor + vertex[otherNeighborKey];
+    const existing = neighbor[otherNeighborKey];
+
+    if (weightFromNeighbor && (existing === undefined || weight < existing)) {
+      neighbor[otherNeighborKey] = weight;
       coordinates[neighborKey][otherNeighborKey] = [
         ...coordinates[neighborKey][vertexKey],
         ...coordinates[vertexKey][otherNeighborKey],
